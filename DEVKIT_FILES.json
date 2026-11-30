@@ -1,12 +1,12 @@
 {
-  "devkit_tag": "v0.11.104",
+  "devkit_tag": "v0.11.105",
   "files": {
     ".claude/engineering-evidence.md": "c0cc4b984fe4c0f211ab848b23126a458f2a0d49c557524f64cc805a3c451827",
     ".claude/fixer.md": "f7de117a1283f049d8979344eaf4bac08f2736e44199b3d8634e835900f809ef",
     ".claude/hooks/session-start.sh": "4f24e041227b901c6bd50b4ad2e2d3c10a67aed1037807b2a749625de86da98a",
     ".claude/rules/authoring.md": "6b2ac11c4fbfe094c1c7b4fa64406d8a5af6fef57467090848c3983dd076ea11",
     ".claude/rules/engineering.md": "8d28a7918ae0ba5948ee854ea8dd2f70037ed77fac22f188c9dcee45d62a95d9",
-    ".claude/rules/local-e2e.md": "a5a0ff2d2dabae5c5bfdc83328d8372d6cffef5550de1dd8323c0a4f533a8f47",
+    ".claude/rules/local-e2e.md": "95965b96cda670ec9205f309f7b19eb847604f94e887487dfc254a7bdd695a2f",
     ".claude/rules/session-scope.md": "5870768e8eb7d1c67aeb8a55368c5df0f95f063ba5cba4cbd028892994ea2d1c",
     ".claude/ship-intent.md": "73b5126eb2fa0d4d81e11bee1cb33e7d831ad8807fe1e72c0331cd6ebedc2eb0",
     ".claude/skills/go-nuts/SKILL.md": "594b0996b7cb2c7558415e32e7a96ee81bd07f6486c0ba924d86cb05ca9f2743",
@@ -76,7 +76,7 @@
     "scripts/hooks/toolchain.py": "eae41442c0c91ae571444df264565d29aae2944c843cd5d115058bed2d3a9f8b",
     "scripts/hooks/untested_symbols.py": "68efedfa5d441ba4f4d9b091fd1c45fa4ea6238a8b220c50df82d44092c02267",
     "scripts/hooks/worktree-guard-launch.py": "7c34894440410860abf967df118f3b58feeca323ae54e6659c409497b88c5911",
-    "scripts/hooks/worktree_tiers.py": "11dd71d6e92a0dacf2488c3cc4c937911b60bda4a99e5d2383a64b452d0fc9f5",
+    "scripts/hooks/worktree_tiers.py": "018a31b30817200f98bf7bf22f54327d31bf3b3ad181629f548367c71c00d27f",
     "scripts/land.py": "6bc366819080e08d2e6a8b302b59037c661f2e92f8d0aa3fe6a040520db6db0e",
     "scripts/land_check.py": "8e4cf50e7d69f015b300aabc39fd54f12d7315658e8155fe8adef1a0c6ab0f9b",
     "scripts/log-wrap.py": "21d19ddfa330eb0a05c7051127522f2eda9c1ca18130dc6963a53278ead2eec1",
