@@ -1,5 +1,5 @@
 {
-  "devkit_tag": "v0.11.128",
+  "devkit_tag": "v0.11.129",
   "files": {
     ".claude/engineering-evidence.md": "c0cc4b984fe4c0f211ab848b23126a458f2a0d49c557524f64cc805a3c451827",
     ".claude/fixer.md": "fd35a14b7d6ab089d1f2afbd5b367e427d590415592fa2b6ab3306ba5bc2277c",
@@ -101,8 +101,8 @@
     "scripts/sync-devkit.py": "95120aff3c5242f4dd60ed12e9b2579e44a8ceeccb4fba7931339ccf7fae3c06",
     "scripts/task_branch.py": "5860c09a478c96c18e9f1f508c4f10a3e9f9963b473ff56f9b799801ce1ef80d",
     "scripts/tidy-main.py": "ca50160ab62d12868dd208336fc951b30d9328b52e37b9b4603e0df963eec64c",
-    "src/worktreePort.test.ts": "06f2d960ceaf289455f7d52e49a4fe4dd4438b9c7d9d1582a5dc113698af8bee",
-    "src/worktreePort.ts": "3415dfb7a9d1b29c2c32893068fc8f16ef304a9442ccc9d439072b06adefd7d2"
+    "src/worktreePort.test.ts": "dcbc258ca047cdcc9a6cab6f4041289dbadf0659e67c3746d3f759e49c659d0e",
+    "src/worktreePort.ts": "f32604ebdbe9e6e250f47b97471b62a9cc9deee7690578939968d234f9762e7c"
   },
   "version": 1
 }
