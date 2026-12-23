@@ -26,6 +26,8 @@ dist/
 # Secrets and local environment. `.env.example` IS committed; `.env` never is —
 # it carries this checkout's ports and credentials.
 .env
+.env.*
+!.env.example
 .env.local
 *.pem
 *.key
