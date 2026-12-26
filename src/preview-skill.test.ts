@@ -104,7 +104,31 @@ describe("the /preview skill", () => {
   });
 });
 
+/**
+ * The lines of an instruction file that send a session to a bare `npm run dev`.
+ *
+ * Naming the command to forbid it is not sending anyone to it: the vendored /show
+ * skill says to use it "instead of starting a dev server (`npm run dev`, `vite`)".
+ * Only that phrase, directly before the command, is dropped, so a second mention on
+ * the same line still counts.
+ */
+function bareStarts(text: string): string[] {
+  return text.split("\n").filter((line) => {
+    const instructed = line.replace(/instead of starting a dev server \(`npm run dev`/g, "");
+    return /(^|[`\s])npm run dev\b/.test(instructed) && !/VITE_PORT=\d+ npm run dev/.test(instructed);
+  });
+}
+
 describe("starting the dev server", () => {
+  it("tells an instruction to start it from one not to", () => {
+    const forbids = "Use it instead of starting a dev server (`npm run dev`, `vite`).";
+    expect(bareStarts(forbids)).toEqual([]);
+    expect(bareStarts("pin one side with\n`VITE_PORT=4107 npm run dev`.")).toEqual([]);
+    for (const line of ["Run `npm run dev` first.", "npm run dev", `${forbids} Or run \`npm run dev\`.`]) {
+      expect(bareStarts(line)).toEqual([line]);
+    }
+  });
+
   it("is sent through /preview by every other instruction file", () => {
     // A session told by CLAUDE.md and /art-check to run `npm run dev` did, bare: a colored
     // log, then a foreground `until grep` on it. /preview had the fix and was never loaded.
@@ -116,9 +140,7 @@ describe("starting the dev server", () => {
     ].filter((path) => existsSync(resolve(REPO_ROOT, path)));
     expect(others).toContain(join(".claude", "skills", "art-check", "SKILL.md"));
     for (const path of others) {
-      const bare = readFileSync(resolve(REPO_ROOT, path), "utf8")
-        .split("\n")
-        .filter((line) => /(^|[`\s])npm run dev\b/.test(line) && !/VITE_PORT=\d+ npm run dev/.test(line));
+      const bare = bareStarts(readFileSync(resolve(REPO_ROOT, path), "utf8"));
       expect(bare, `${path} starts the dev server without /preview`).toEqual([]);
     }
   });
