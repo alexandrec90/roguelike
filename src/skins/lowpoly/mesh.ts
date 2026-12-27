@@ -52,6 +52,11 @@ export const Kind = {
   smoke: 10,
   /** A puff of a cloud in the sky: an impostor placed on screen, not on the planet (`sky-puffs.ts`). */
   cloud: 11,
+  /**
+   * Worked metal: lit as a body here, and given a hard highlight and a bright
+   * edge by a skin that draws armour (`src/skins/stylized/`).
+   */
+  metal: 12,
 } as const;
 
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -118,6 +123,25 @@ export class MeshBuilder {
     this.push(a, normals[0], style);
     this.push(b, normals[1], style);
     this.push(c, normals[2], style);
+  }
+
+  /**
+   * One flat triangle with a colour per corner, blended across it: ground whose
+   * materials should meet softly rather than at a triangle's edge. `alphas`
+   * gives each corner its own opacity too - a shadow fading to its rim.
+   */
+  blendTri(a: Vec3, b: Vec3, c: Vec3, colours: readonly [Rgb, Rgb, Rgb], style: FaceStyle, alphas?: readonly [number, number, number]): void {
+    let normal = faceNormal(a, b, c);
+    if (normal === null) {
+      return;
+    }
+    if (liesFlat(style.kind) && normal[2] < 0) {
+      normal = [-normal[0], -normal[1], -normal[2]];
+    }
+    this.reserve(3);
+    this.push(a, normal, { ...style, colour: colours[0], alpha: alphas?.[0] ?? style.alpha });
+    this.push(b, normal, { ...style, colour: colours[1], alpha: alphas?.[1] ?? style.alpha });
+    this.push(c, normal, { ...style, colour: colours[2], alpha: alphas?.[2] ?? style.alpha });
   }
 
   /** Two triangles, `a b c` and `a c d`: a quad wound in order. */

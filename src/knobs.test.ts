@@ -167,7 +167,7 @@ describe("the effect switches", () => {
   });
 
   it("read a typed list the way the skins do", () => {
-    expect(knobValue(off(), new URLSearchParams("off=SHAKE,%20rain,bloom"))).toBe("rain,shake");
+    expect(knobValue(off(), new URLSearchParams("off=SHAKE,%20rain,glare"))).toBe("rain,shake");
     expect(readSceneOptions(new URLSearchParams("off=rain")).effects.on("rain")).toBe(false);
   });
 });

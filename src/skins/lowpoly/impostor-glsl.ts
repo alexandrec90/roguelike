@@ -38,8 +38,8 @@ const vec3 = (v: readonly number[]): string => `vec3(${v.map(float).join(", ")})
 export const CLOUD_DEPTH = 0.9999;
 
 /** The impostors' vertex shader, with or without the sway (`ShaderFeatures`), as the world's is. */
-export function impostorVertex(features: ShaderFeatures): string {
-  return IMPOSTOR_VERTEX_SOURCE.replace("/*SWAY*/", () => swayGlsl(features));
+export function impostorVertex(features: ShaderFeatures, sway: string = swayGlsl(features)): string {
+  return IMPOSTOR_VERTEX_SOURCE.replace("/*SWAY*/", () => sway);
 }
 
 const IMPOSTOR_VERTEX_SOURCE = `#version 300 es

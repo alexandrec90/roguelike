@@ -188,7 +188,7 @@ export const KNOBS: readonly Knob[] = [
     key: "msaa",
     label: "Antialiasing",
     group: "Rendering",
-    skins: ["lowpoly"],
+    skins: ["lowpoly", "stylized"],
     fallback: "",
     control: { kind: "toggle", checked: "", unchecked: "1" },
   },

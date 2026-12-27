@@ -25,7 +25,7 @@
 
 import type { EffectSwitches } from "../game/effects";
 
-export type SkinId = "pixel" | "lowpoly";
+export type SkinId = "pixel" | "lowpoly" | "stylized";
 
 export interface SkinInfo {
   readonly id: SkinId;
@@ -36,6 +36,7 @@ export interface SkinInfo {
 /** Every skin, in the order the switch key steps through them. */
 export const SKINS: readonly SkinInfo[] = [
   { id: "lowpoly", label: "Low poly" },
+  { id: "stylized", label: "Stylized" },
   { id: "pixel", label: "Pixel art" },
 ];
 

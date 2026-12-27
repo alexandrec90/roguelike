@@ -58,6 +58,7 @@ lists them; `src/main.ts` lazily imports only the one shown.
 | Skin | Module | Look |
 | --- | --- | --- |
 | `lowpoly` (default) | `src/skins/lowpoly/` (`.claude/rules/skin-lowpoly.md`) | flat-shaded 3D geometry at window resolution; WebGPU with a compute wave simulation, WebGL2 as the fallback (`?gpu=`) |
+| `stylized` | `src/skins/stylized/` (`.claude/rules/skin-stylized.md`) | hand-painted fantasy: toon light with blue-violet shade, rims, a spiked knight with a glowing visor, spells that bloom, cyan water with foam; the low-poly geometry through a WebGL2 flavour, never WebGPU |
 | `pixel` | `src/skins/pixel.ts` → `src/game/` layers on `src/engine/` | the 320×180 pixel art below; load it with `?skin=pixel` |
 
 **A skin decides how things look, never what happens.** The planet, terrain, landforms,
@@ -422,6 +423,8 @@ Cross-reference this project's own scoped rules here, one line each.
   decision: camera and horizon, the ink pipeline, scenery.
 - **`.claude/rules/skin-lowpoly.md`** (`src/skins/lowpoly/**/*.ts`) — the low-poly skin:
   its projection twin of the pixel skin's, body anchors on the lip, and its budget.
+- **`.claude/rules/skin-stylized.md`** (`src/skins/stylized/**/*.ts`) — the stylized skin:
+  the look, actor art and WebGL2 flavour it hands the low-poly geometry, and its switches.
 - **`/art-check`** (`.claude/skills/art-check/`) — the browser capture ritual that turns
   "the tests are green" into "the picture is right". Every art change ends there.
 - **`/preview`** (`.claude/skills/preview/`) — start this worktree's dev server and hand

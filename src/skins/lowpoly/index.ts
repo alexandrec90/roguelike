@@ -25,10 +25,11 @@ import type { EffectSwitches } from "../../game/effects";
 import { aimAt, pressButton, pressKey, releaseAll, releaseButton, releaseKey } from "../../game/controls";
 import { HelpOverlay } from "../../game/help-overlay";
 import { mouseButtonOf } from "../../game/keybindings";
-import { readSceneOptions, type SceneOptions } from "../../game/scene-options";
+import { readSceneOptions } from "../../game/scene-options";
 import { puddleField } from "../../game/water/puddle-field";
+import type { ActorArt } from "./actor-frame";
 import { backendOrder, parseGpu, parseMsaa, shaderFeatures, type GpuChoice, type LowpolyBackend, type ShaderFeatures } from "./backend";
-import { parseLook } from "./look";
+import { parseLook, type Look } from "./look";
 import { lowResCanvas, readLookOptions, type LookOptions } from "./look-options";
 import { LowpolyGame } from "./lowpoly-game";
 import { backingSize } from "./placement";
@@ -37,9 +38,38 @@ import { WebGpuBackend } from "./webgpu/webgpu-renderer";
 
 
 export function mount(host: HTMLElement, query: URLSearchParams, effects: EffectSwitches): void {
+  mountGeometry(host, query, effects, {
+    look: parseLook(query.get("look")),
+    display: readLookOptions(query),
+    createBackend,
+  });
+}
+
+/** What the backends are chosen from: `?gpu=`, the samples a pixel, and the first shader build. */
+export interface BackendChoice {
+  readonly gpu: GpuChoice;
+  readonly samples: number;
+  readonly features: ShaderFeatures;
+}
+
+/**
+ * A skin drawn with this skin's geometry: the low-poly skin itself, or one that
+ * paints the same planet its own way (`src/skins/stylized/`). Its look and
+ * palette, the hero and spells it draws, its drawing knobs, and how it makes
+ * a backend and a canvas.
+ */
+export interface GeometrySkin {
+  readonly look: Look;
+  readonly art?: ActorArt;
+  readonly display: LookOptions;
+  createBackend(host: HTMLElement, choice: BackendChoice, display: LookOptions): Promise<{ canvas: HTMLCanvasElement; backend: LowpolyBackend }>;
+}
+
+/** Start a skin drawn with this geometry: pick its backend, then run the frame loop. */
+export function mountGeometry(host: HTMLElement, query: URLSearchParams, effects: EffectSwitches, skin: GeometrySkin): void {
   // The page's live effect switches, not the query's copy: the panel flips them mid-run.
   const options = { ...readSceneOptions(query), effects };
-  const display = readLookOptions(query);
+  const display = skin.display;
   // An effect switched off that lives in a shader is left out of it (`ShaderFeatures`);
   // these are the first shaders built, and a switch later swaps in another build.
   const choice = {
@@ -47,11 +77,13 @@ export function mount(host: HTMLElement, query: URLSearchParams, effects: Effect
     samples: parseMsaa(query.get("msaa"), display.resolution === "low" ? 1 : 4),
     features: shaderFeatures(options.effects),
   };
-  void createBackend(host, choice, display).then(({ canvas, backend }) => start(host, canvas, backend, options, query, display));
+  void skin
+    .createBackend(host, choice, display)
+    .then(({ canvas, backend }) => start(host, canvas, new LowpolyGame(backend, options, skin.look, display, skin.art), display));
 }
 
 /** A full-window canvas for the skin; at `?res=low`, its pixels blown up whole rather than smoothed. */
-function makeCanvas(host: HTMLElement, display: LookOptions): HTMLCanvasElement {
+export function makeCanvas(host: HTMLElement, display: LookOptions): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.style.inset = "0";
   canvas.style.width = "100%";
@@ -68,7 +100,7 @@ function makeCanvas(host: HTMLElement, display: LookOptions): HTMLCanvasElement 
  */
 async function createBackend(
   host: HTMLElement,
-  choice: { gpu: GpuChoice; samples: number; features: ShaderFeatures },
+  choice: BackendChoice,
   display: LookOptions,
 ): Promise<{ canvas: HTMLCanvasElement; backend: LowpolyBackend }> {
   const reasons: string[] = [];
@@ -97,16 +129,7 @@ function webglBackend(canvas: HTMLCanvasElement, samples: number, features: Shad
   return new WebGlBackend(gl, puddleField(), features);
 }
 
-function start(
-  host: HTMLElement,
-  canvas: HTMLCanvasElement,
-  backend: LowpolyBackend,
-  options: SceneOptions,
-  query: URLSearchParams,
-  display: LookOptions,
-): void {
-  const game = new LowpolyGame(backend, options, parseLook(query.get("look")), display);
-
+function start(host: HTMLElement, canvas: HTMLCanvasElement, game: LowpolyGame, display: LookOptions): void {
   const fit = (): void => {
     if (display.resolution === "low") {
       // One logical pixel to one buffer pixel, blown up by a whole factor: the canvas overhangs by under a pixel.

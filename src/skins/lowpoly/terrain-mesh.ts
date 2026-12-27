@@ -34,7 +34,7 @@ import { groundCell, groundSurface } from "./ground-facets";
 import { SHORE } from "./ground-relief";
 import { FLAT_LOOK, type Look } from "./look";
 import { Kind, MeshBuilder, mixRgb, type Rgb, type Vec3 } from "./mesh";
-import { faceTint, hash01, LOWPOLY, PAINT, seedOf } from "./palette";
+import { faceTint, hash01, LOWPOLY, PAINT, seedOf, type Palette } from "./palette";
 
 const TAU = Math.PI * 2;
 
@@ -55,17 +55,17 @@ function dryness(point: PlanetPoint): number {
  * puddle over grass (`waterAt`), so a face the shore line cuts through is sand
  * on both sides of it rather than a block of bed colour out on the bank.
  */
-export function groundColour(point: PlanetPoint, lakes: readonly Lake[]): Rgb {
+export function groundColour(point: PlanetPoint, lakes: readonly Lake[], palette: Palette = LOWPOLY): Rgb {
   for (const lake of lakes) {
     if (lakeDistance(lake, point) < lake.reach + SHORE) {
-      return LOWPOLY.shore;
+      return palette.shore;
     }
   }
   if (terrainAt(point) === "dirt") {
-    return LOWPOLY.path;
+    return palette.path;
   }
   const dry = Math.max(0, dryness(point) - 0.55) * 1.6;
-  return mixRgb(LOWPOLY.grass, LOWPOLY.grassDry, Math.min(dry, 0.7));
+  return mixRgb(palette.grass, palette.grassDry, Math.min(dry, 0.7));
 }
 
 /**
@@ -78,8 +78,14 @@ export function groundMesh(solid: MeshBuilder, origin: PlanetPoint, size: number
     for (let i = 0; i < size; i += 1) {
       const { seed, faces } = groundCell(origin.x + i, origin.y + j, origin, look);
       faces.forEach(([p, q, r], half) => {
+        if (look.blendGround) {
+          // Each corner its own material, read where it stands, so materials meet across a face rather than at its edge.
+          const at = (v: Vec3): Rgb => groundColour({ x: wrapTile(origin.x + v[0]), y: wrapTile(origin.y + v[1]) }, lakes, look.palette);
+          solid.blendTri(p, q, r, [at(p), at(q), at(r)], { colour: look.palette.grass, kind: Kind.ground });
+          return;
+        }
         const centre = { x: wrapTile(origin.x + (p[0] + q[0] + r[0]) / 3), y: wrapTile(origin.y + (p[1] + q[1] + r[1]) / 3) };
-        const colour = groundFace(groundColour(centre, lakes), centre, seed + half * 17, look);
+        const colour = groundFace(groundColour(centre, lakes, look.palette), centre, seed + half * 17, look);
         solid.tri(p, q, r, { colour, kind: Kind.ground });
       });
     }
@@ -107,22 +113,22 @@ function groundFace(colour: Rgb, centre: PlanetPoint, seed: number, look: Look):
 }
 
 /** A landform's surface colour, by the material its field says it is. */
-function materialColour(material: number, kind: Landform["kind"]): Rgb {
+function materialColour(material: number, kind: Landform["kind"], palette: Palette): Rgb {
   switch (material) {
     case GRASS:
-      return kind === "mesa" ? LOWPOLY.mesaTop : LOWPOLY.grass;
+      return kind === "mesa" ? palette.mesaTop : palette.grass;
     case ROCK:
-      return LOWPOLY.rock;
+      return palette.rock;
     case SNOW:
-      return LOWPOLY.snow;
+      return palette.snow;
     case CLIFF:
-      return LOWPOLY.cliff;
+      return palette.cliff;
     case WALL:
-      return LOWPOLY.wall;
+      return palette.wall;
     case ROOF:
-      return LOWPOLY.roof;
+      return palette.roof;
     default:
-      return LOWPOLY.rockDark;
+      return palette.rockDark;
   }
 }
 
@@ -180,7 +186,7 @@ export function landformMesh(land: MeshBuilder, landform: Landform, origin: Plan
         const my = (p[1] + q[1] + r[1]) / 3 - cy;
         const sample = fieldSample(field, mx, my);
         const material = sample < 0 ? ROCK : (field.materials[sample] ?? ROCK);
-        const colour = faceTint(materialColour(material, landform.kind), seedOf(landform.seed, i, j, r === c ? 0 : 1), look);
+        const colour = faceTint(materialColour(material, landform.kind, look.palette),seedOf(landform.seed, i, j, r === c ? 0 : 1), look);
         // A heightfield's normal always has some up in it: face away from a point far below.
         land.tri(p, q, r, { colour, kind: Kind.land, inside: [mx + cx, my + cy, -1000] });
       }
