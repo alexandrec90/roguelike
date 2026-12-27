@@ -19,12 +19,17 @@ import { IMPOSTOR_BYTES } from "./impostor";
 export class ImpostorProgram {
   readonly uniforms: Uniforms;
 
-  /** `features` decides whether the crowns sway (`impostorVertex`), as the world's do. */
+  /**
+   * `features` decides whether the crowns sway (`impostorVertex`), as the world's do;
+   * a skin with shaders of its own hands their sources (`WebGlFlavour`).
+   */
   constructor(
     private readonly gl: WebGL2RenderingContext,
     features: ShaderFeatures = ALL_FEATURES,
+    vertex: string = impostorVertex(features),
+    fragment: string = IMPOSTOR_FRAGMENT,
   ) {
-    this.uniforms = new Uniforms(gl, program(gl, impostorVertex(features), IMPOSTOR_FRAGMENT));
+    this.uniforms = new Uniforms(gl, program(gl, vertex, fragment));
   }
 
   /** Point the bound vertex array at an impostor buffer's fields (`impostor.ts`); the buffer must be bound. */

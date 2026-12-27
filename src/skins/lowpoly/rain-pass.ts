@@ -63,8 +63,12 @@ export class RainPass {
   private readonly uniforms: Uniforms;
   private readonly vao: WebGLVertexArrayObject;
 
-  constructor(private readonly gl: WebGL2RenderingContext) {
-    this.uniforms = new Uniforms(gl, program(gl, RAIN_VERTEX, RAIN_FRAGMENT));
+  /** `fragment` is the streaks' shader: a skin with rain of its own hands it (`WebGlFlavour`). */
+  constructor(
+    private readonly gl: WebGL2RenderingContext,
+    fragment: string = RAIN_FRAGMENT,
+  ) {
+    this.uniforms = new Uniforms(gl, program(gl, RAIN_VERTEX, fragment));
     this.vao = gl.createVertexArray();
   }
 

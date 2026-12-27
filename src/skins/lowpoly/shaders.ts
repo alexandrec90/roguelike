@@ -33,9 +33,12 @@ export function swayGlsl(features: ShaderFeatures): string {
   return features.sway ? SWAY_GLSL : SWAY_STILL_GLSL;
 }
 
-/** The world's vertex shader, with or without the sway (`ShaderFeatures`). */
-export function worldVertex(features: ShaderFeatures): string {
-  return WORLD_VERTEX_SOURCE.replace("/*SWAY*/", () => swayGlsl(features));
+/**
+ * The world's vertex shader, with or without the sway (`ShaderFeatures`). A skin
+ * built on this geometry may hand its own `swayOffset` (`src/skins/stylized/`).
+ */
+export function worldVertex(features: ShaderFeatures, sway: string = swayGlsl(features)): string {
+  return WORLD_VERTEX_SOURCE.replace("/*SWAY*/", () => sway);
 }
 
 /**
@@ -141,6 +144,7 @@ out vec3 v_normal;
 out float v_rows;
 out vec2 v_planet;
 out float v_ahead;
+out float v_height;  // tiles above the draw's ground, sway included: unread here, read by a stylized fragment shader
 flat out int v_kind;
 
 void main() {
@@ -162,6 +166,7 @@ void main() {
   v_rows = placed.w;
   v_planet = a_pos.xy + u_offset + u_hero;
   v_ahead = foot.y + off.y * scale;
+  v_height = height;
   v_kind = kind;
 }
 `;
@@ -179,7 +184,7 @@ export const WORLD_VERTEX = worldVertex(ALL_FEATURES);
  * the frame on an integrated GPU. What stands, on screen, never needs to
  * discard, and draws with `WORLD_FRAGMENT_SOLID`.
  */
-const CLIP_GLSL = `
+export const CLIP_GLSL = `
   bool lies = v_kind == ${Kind.ground} || v_kind == ${Kind.shadow} || v_kind == ${Kind.water};
   // The reflection is of what stands; the ground it would lie on is the water itself.
   if (lies && (v_rows > ROLL_ROWS || u_mirror < 0.0)) {

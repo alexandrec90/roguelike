@@ -4,8 +4,8 @@ import { readSceneOptions } from "./game/scene-options";
 import { attachOptionsPanel } from "./options-panel";
 import { nextSkin, parseSkin, skinHref, type SkinId, type SkinModule } from "./skins/skin";
 
-// Which look to draw the world in (`src/skins/skin.ts`): `?skin=pixel` or
-// `?skin=lowpoly`. The simulation underneath is the same either way.
+// Which look to draw the world in (`src/skins/skin.ts`): `?skin=pixel`,
+// `?skin=lowpoly` or `?skin=stylized`. The simulation underneath is the same either way.
 const query = new URLSearchParams(window.location.search);
 const skin = parseSkin(query.get("skin"));
 
@@ -16,6 +16,7 @@ const skin = parseSkin(query.get("skin"));
 const SKIN_MODULES: Readonly<Record<SkinId, () => Promise<SkinModule>>> = {
   pixel: () => import("./skins/pixel"),
   lowpoly: () => import("./skins/lowpoly"),
+  stylized: () => import("./skins/stylized"),
 };
 
 const host = gameHost();

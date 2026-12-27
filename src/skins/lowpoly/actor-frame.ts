@@ -5,16 +5,18 @@
  * solid and what is sheer. No GL: the frame hands the bytes to the renderer.
  */
 
-import type { EncounterSim } from "../../game/encounter-sim";
+import type { Burst, EncounterSim } from "../../game/encounter-sim";
+import type { Fireball } from "../../game/fire/fireball";
 import { layeredPose } from "../../game/hero/hero-figure";
 import { tracksOf } from "../../game/hero/hero-look";
-import { bladeSweep } from "../../game/hero/swing-trail";
+import { bladeSweep, type BladeSample } from "../../game/hero/swing-trail";
+import type { RigPose } from "../../game/rig";
 import { easeYaw } from "../../game/hero/turn";
 import { wadeDepth } from "../../game/lakes";
 import type { PlanetPoint } from "../../game/planet";
 import type { PlayerState } from "../../game/player";
 import { burstMesh, fireballMesh } from "./actor-mesh";
-import { heroMesh, swingTrailMesh } from "./hero-mesh";
+import { heroHeightPx, heroMesh, swingTrailMesh, type HeroMeshOptions } from "./hero-mesh";
 import { looseSkeleton } from "./hero-sway";
 import { FLAT_LOOK, type Look } from "./look";
 import { MeshBuilder } from "./mesh";
@@ -45,6 +47,32 @@ export interface ActorInput {
   readonly shows?: { readonly shadows: boolean; readonly trail: boolean };
 }
 
+/**
+ * What the hero and his spells are drawn as: a skin built on this geometry
+ * (`src/skins/stylized/`) hands its own. Every function reads the shared
+ * simulation's numbers - the pose, the sweep, a fireball's flight, a burst's
+ * age - and decides nothing.
+ */
+export interface ActorArt {
+  /** The posed hero, local tiles round his foot. */
+  hero(b: MeshBuilder, pose: RigPose, options: HeroMeshOptions & { readonly elapsedMs: number }): void;
+  /** The swing's trail through the blade's last spans. */
+  trail(b: MeshBuilder, sweep: readonly BladeSample[], options: Omit<HeroMeshOptions, "yaw"> & { readonly elapsedMs: number }): void;
+  fireball(sheer: MeshBuilder, ball: Fireball, hero: PlanetPoint, elapsedMs: number): void;
+  burst(sheer: MeshBuilder, burst: Burst, hero: PlanetPoint, elapsedMs: number): void;
+  /** How tall he stands in the base pose, logical pixels. */
+  heightPx(): number;
+}
+
+/** The low-poly skin's own: a skeleton with a stick, faceted fire and frost. */
+export const LOWPOLY_ART: ActorArt = {
+  hero: heroMesh,
+  trail: swingTrailMesh,
+  fireball: fireballMesh,
+  burst: burstMesh,
+  heightPx: heroHeightPx,
+};
+
 export type ActorMeshKey = "heroSolid" | "heroSheer" | "actorSolid" | "actorSheer";
 
 export const ACTOR_MESH_KEYS: readonly ActorMeshKey[] = ["heroSolid", "heroSheer", "actorSolid", "actorSheer"];
@@ -60,7 +88,10 @@ export class ActorMeshes {
   private readonly gazes = new Map<number, number>();
   private lastMs: number | undefined;
 
-  constructor(private readonly look: Look = FLAT_LOOK) {}
+  constructor(
+    private readonly look: Look = FLAT_LOOK,
+    private readonly art: ActorArt = LOWPOLY_ART,
+  ) {}
 
   /** Rebuild all four for this frame. */
   build(input: ActorInput): void {
@@ -72,14 +103,14 @@ export class ActorMeshes {
     const shows = input.shows ?? { shadows: true, trail: true };
     const ground = standingHeight(live, this.look);
     const tracks = tracksOf(player, input.elapsedMs);
-    const stance = { enchanted: player.enchanted, sunk: wadeDepth(live) * WADE_SINK, ground };
-    heroMesh(b.heroSolid, looseSkeleton(layeredPose(tracks), tracks), { yaw: input.yaw, ...stance });
+    const stance = { enchanted: player.enchanted, sunk: wadeDepth(live) * WADE_SINK, ground, elapsedMs: input.elapsedMs };
+    this.art.hero(b.heroSolid, looseSkeleton(layeredPose(tracks), tracks), { yaw: input.yaw, ...stance });
     if (shows.shadows) {
-      shadowUnder(b.heroSheer, [0, 0, ground], HERO_SHADOW);
+      shadowUnder(b.heroSheer, [0, 0, ground], HERO_SHADOW, undefined, this.look);
     }
     if (player.attackMs !== undefined && shows.trail) {
       const sweep = bladeSweep(player.attackMs, layeredPose({ ...tracks, swingMs: undefined }), { yaw: input.yaw });
-      swingTrailMesh(b.heroSheer, sweep, stance);
+      this.art.trail(b.heroSheer, sweep, stance);
     }
     const deltaMs = input.elapsedMs - (this.lastMs ?? input.elapsedMs);
     this.lastMs = input.elapsedMs;
@@ -103,10 +134,10 @@ export class ActorMeshes {
       }
     }
     for (const ball of encounter.fireballs) {
-      fireballMesh(b.actorSheer, ball, live);
+      this.art.fireball(b.actorSheer, ball, live, input.elapsedMs);
     }
     for (const burst of encounter.bursts) {
-      burstMesh(b.actorSheer, burst, live);
+      this.art.burst(b.actorSheer, burst, live, input.elapsedMs);
     }
   }
 

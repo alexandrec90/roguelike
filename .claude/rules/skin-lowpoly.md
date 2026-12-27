@@ -56,6 +56,21 @@ Depth is **rows ahead**, not distance from an eye: along any screen ray of this
 projection the point further ahead is further away, so it is an exact z-buffer key on
 the field and the painter's rule the pixel skin sorts by.
 
+## Another skin can paint this geometry
+
+`src/skins/stylized/` draws these chunks, this frame loop and this projection in a look
+of its own (`.claude/rules/skin-stylized.md`). So nothing here may assume it is the only
+painter; three seams carry the difference, and a builder reads them instead of a global:
+
+| Seam | What a builder or the backend reads |
+| --- | --- |
+| `Look` | `palette` (every material's colour - never `LOWPOLY` directly in a builder), `blendGround` (ground coloured per corner, `MeshBuilder.blendTri`), `softShadows` (`shadowUnder` as a blob fading to its rim) |
+| `ActorArt` (`actor-frame.ts`) | the hero, the swing's trail, the fireball and the bursts; `LOWPOLY_ART` is this skin's |
+| `WebGlFlavour` (`renderer.ts`) | every WebGL2 shader source, uniforms of its own, and a `ScreenTarget` the on-screen passes draw into; `LOWPOLY_FLAVOUR` is this skin's |
+
+`mountGeometry` (`index.ts`) is the start for any of them. `Kind.metal` and the world
+vertex shader's `v_height` exist for the stylized skin; here metal lights as a body.
+
 ## A vertex knows its body's foot
 
 Each vertex carries an `anchor` (`mesh.ts`). A body - a tree, a slime, the hero - is
@@ -214,7 +229,7 @@ band above the field, a cheaper procedural ring lattice, and the wave surface te
 | where anything is | the shared simulation: `terrain.ts`, `lakes.ts`, `landforms.ts`, `scenery-features.ts`, `encounter-sim.ts`, `volcanoes.ts`, `sky-clouds.ts` | a placement decided in this skin |
 | the hero's pose | `HERO_EQUIPPED`, `layeredPose`, `tracksOf` - the same rig and clips | a model of his own |
 | the hero's look | `hero-dress.ts`: an undead skeleton and a stick, pieces on the rig's own bones (the stick on `sword`); `hero-sway.ts` sums a loose-spine term onto the shared pose | a bone or a clip of the skin's own |
-| a colour | `palette.ts`, the skin's own small set | a hex inline in a mesh |
+| a colour | the look's `palette` (`colours.ts`'s `LOWPOLY` for this skin's looks) | a hex inline in a mesh |
 | the light | `atmosphere.ts`'s screen-space direction, via `lightDirection` | a light fixed to the planet |
 
 ## The API, in one table
@@ -236,7 +251,8 @@ Export-checked by `src/skins/lowpoly/skin-rule.test.ts`.
 | `shaders.ts` | `PLACE_GLSL` · `swayGlsl` · `worldVertex` · `worldFragment` · `WORLD_VERTEX` · `WORLD_FRAGMENT` · `WORLD_FRAGMENT_SOLID` · `paintConstants` |
 | `mesh.ts` | `MeshBuilder` · `Kind` · `VERTEX_BYTES` · `rgb` · `mixRgb` |
 | `primitives.ts` | `frustum` · `cone` · `blob` · `smoothBlob` · `frond` · `frondFaces` · `facet` · `disc` · `BlobShape` |
-| `palette.ts` | `LOWPOLY` · `PAINT` · `PAINT_STEPS` · `faceTint` · `hash01` · `seedOf` |
+| `colours.ts` | `LOWPOLY` · `Palette` |
+| `palette.ts` | `PAINT` · `PAINT_STEPS` · `faceTint` · `hash01` · `seedOf` |
 | `look.ts` | `Look` · `FLAT_LOOK` · `PAINTED_LOOK` · `parseLook` |
 | `scenery-mesh.ts` | `sceneryMesh` · `shadowUnder` · `MESHED_SPECIES` · `SceneryLay` · `GroundUnder` |
 | `broadleaf-mesh.ts` | `broadleafMesh` · `Canopy` |
@@ -251,7 +267,8 @@ Export-checked by `src/skins/lowpoly/skin-rule.test.ts`.
 | `water-glsl.ts` | `WATER_GLSL` · `waterGlsl` · `MAX_RIPPLES` · `RIPPLE_LIFE_S` |
 | `ripples.ts` | `RippleRing` |
 | `sky-light.ts` | `lightDirection` · `stillSky` |
-| `renderer.ts` | `WebGlBackend` |
+| `renderer.ts` | `WebGlBackend` · `WebGlFlavour` · `LOWPOLY_FLAVOUR` · `ScreenTarget` |
+| `index.ts` | `mount` · `mountGeometry` · `makeCanvas` · `GeometrySkin` · `BackendChoice` |
 | `reflection.ts` | `ReflectionTarget` · `REFLECTION_SCALE` |
 | `rain-pass.ts` | `RainPass` |
 | `hero-mesh.ts` | `heroMesh` · `heroHeightPx` · `swingTrailMesh` |
@@ -259,7 +276,7 @@ Export-checked by `src/skins/lowpoly/skin-rule.test.ts`.
 | `hero-sway.ts` | `looseSkeleton` · `freeOf` · `SwayTracks` |
 | `actor-mesh.ts` | `fireballMesh` · `burstMesh` |
 | `slime-mesh.ts` | `slimeMesh` · `slimeBody` · `skinPoint` · `slimeGaze` · `viewInPlanet` |
-| `actor-frame.ts` | `ActorMeshes` · `ACTOR_MESH_KEYS` |
+| `actor-frame.ts` | `ActorMeshes` · `ACTOR_MESH_KEYS` · `ActorArt` · `LOWPOLY_ART` |
 | `webgpu/webgpu-renderer.ts` | `WebGpuBackend` |
 | `webgpu/waves.ts` | `stepWaveGrid` · `windowCell` · `cellRecycled` · `WAVE_N` · `WAVE_RES` |
 | `webgpu/wave-sim.ts` | `WaveSim` · `stepsFor` · `freshImpulses` |
