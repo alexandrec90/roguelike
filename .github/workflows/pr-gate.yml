@@ -43,7 +43,7 @@ jobs:
         with:
           # Explicit at every call site: the action is copied from devkit verbatim
           # rather than rendered, so its own default cannot know this project's version.
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Run every hook over the whole repo
         # `--all-files` rather than the staged diff: on a push there is no staged diff.
         # NB this includes devkit's `devkit-drift` hook, which byte-compares the vendored
@@ -63,7 +63,7 @@ jobs:
         with:
           # Explicit at every call site: the action is copied from devkit verbatim
           # rather than rendered, so its own default cannot know this project's version.
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install actionlint and dotenv-linter
         # Fail loudly, no `|| true`: `lint-all.py` degrades a missing linter to a
         # terminal note by design, so a silently skipped install here would leave the
@@ -105,7 +105,7 @@ jobs:
         with:
           # Explicit at every call site: the action is copied from devkit verbatim
           # rather than rendered, so its own default cannot know this project's version.
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Application suite
         run: uv run python scripts/run-tests.py
       - name: Harness hook tests
@@ -127,7 +127,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
       - name: Install locked game dependencies
         run: npm ci
@@ -169,7 +169,7 @@ jobs:
       # and installing one here would hide a third-party import creeping into it.
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Drift check
         # DEVKIT_DIR must be set: it is what the checkout step above exists to provide.
         # Unset, this exits 0 with "nothing to do (skipping)" before the project has
@@ -204,14 +204,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
       - name: Install locked game dependencies
         # The tier builds the site with this checkout's Vite, out of `node_modules`.
         run: npm ci
       - uses: ./.github/actions/setup-python-env
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: End-to-end tier
         run: uv run python scripts/e2e.py --ci
       - name: Upload e2e artifact

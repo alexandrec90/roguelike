@@ -36,7 +36,7 @@ is one an ordinary refactor breaks by accident:
 | Layer | Choice |
 | --- | --- |
 | Game | Our own WebGL2 renderer (`src/engine/`) on a 320×180 canvas — no framework |
-| Language | TypeScript 7; Python 3.12 for repository tooling |
+| Language | TypeScript 7; Python 3.14 for repository tooling |
 | Dev server | Vite 8 |
 | Tests | Vitest and pytest |
 | Checks | TypeScript compiler and ruff |
