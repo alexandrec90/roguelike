@@ -17,14 +17,13 @@ app = "roguelike/"
 tests = "tests/"
 unit_tests = "tests"
 
-# The interpreter this project is pinned to — the same version `pyproject.toml`'s
-# `requires-python`, mypy and ruff's `target-version` carry. A lockfile pins the
-# packages but never the interpreter, so `worktree.py provision` built an ephemeral
-# box's .venv from whatever Python happened to run it — the workstation default,
-# which is a newer release than this on most machines. Keep this in step when you
-# move the version elsewhere.
+# The interpreter this project is pinned to — the same version the workflows'
+# `python-version` carries, so move them together. Not `requires-python`: that is the
+# floor the code needs, and mypy's `python_version` and ruff's `target-version` follow
+# the floor. A lockfile pins the packages but never the interpreter, so without this
+# `worktree.py provision` builds a .venv from whatever Python happens to run it.
 [python]
-version = "3.12"
+version = "3.14"
 
 # The PreToolUse Bash output cap. `enforce-capped-bash.py` blocks an uncapped Bash
 # call and quotes `max_bytes` in the reason; `invoke-capped.py` applies it. One
