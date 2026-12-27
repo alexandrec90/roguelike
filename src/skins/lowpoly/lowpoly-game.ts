@@ -21,12 +21,11 @@ import { fromLocal, type PlanetPoint } from "../../game/planet";
 import { WEATHER_PRESETS } from "../../game/water/schedule";
 import { RAIN_SLANT } from "../../game/weather";
 import type { Atmosphere } from "../../game/atmosphere";
-import { ACTOR_MESH_KEYS, ActorMeshes, type ActorMeshKey } from "./actor-frame";
+import { ACTOR_MESH_KEYS, ActorMeshes, LOWPOLY_ART, type ActorArt, type ActorMeshKey } from "./actor-frame";
 import { shaderFeatures, type DrawableHandle, type DrawCall, type ImpostorScene, type LowpolyBackend } from "./backend";
 import { FLAT_LOOK, type Look } from "./look";
 import { WetWorld } from "./wet-world";
 import { heroCutaway } from "./cutaway";
-import { heroHeightPx } from "./hero-mesh";
 import { ImpostorBuilder } from "./impostor";
 import type { LookOptions } from "./look-options";
 import { fieldRows, lowpolyView, type LowpolyView } from "./placement";
@@ -56,7 +55,7 @@ const DEFAULT_DISPLAY: LookOptions = { resolution: "full", leaves: "mesh", volum
 export class LowpolyGame {
   readonly hero: HeroDriver;
   readonly encounter = new EncounterSim();
-  readonly heroHeight = heroHeightPx();
+  readonly heroHeight: number;
   private readonly clock: WorldClock;
   private readonly wet: WetWorld;
   private readonly chunks: LoadedChunk[] = [];
@@ -78,8 +77,11 @@ export class LowpolyGame {
     private readonly look: Look = FLAT_LOOK,
     /** The skin's own drawing knobs (`look-options.ts`): resolution, impostor crowns, volumes. */
     private readonly display: LookOptions = DEFAULT_DISPLAY,
+    /** What the hero and his spells are drawn as (`ActorArt`). */
+    art: ActorArt = LOWPOLY_ART,
   ) {
-    this.actors = new ActorMeshes(look);
+    this.heroHeight = art.heightPx();
+    this.actors = new ActorMeshes(look, art);
     this.hero = new HeroDriver({ ...dryGround(START), turn: 0 }, options.radius);
     this.clock = new WorldClock(options.pinnedHours, options.dayMs);
     this.wet = new WetWorld(options.weather === undefined ? undefined : WEATHER_PRESETS[options.weather]);

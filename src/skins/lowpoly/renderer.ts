@@ -29,10 +29,11 @@ import {
 } from "./backend";
 import { program, Uniforms } from "./gl-util";
 import { IMPOSTOR_BYTES } from "./impostor";
+import { IMPOSTOR_FRAGMENT, impostorVertex } from "./impostor-glsl";
 import { ImpostorProgram } from "./impostor-pass";
 import { rgb, VERTEX_BYTES } from "./mesh";
 import { DEPTH_FAR, DEPTH_NEAR } from "./placement";
-import { RainPass } from "./rain-pass";
+import { RAIN_FRAGMENT, RainPass } from "./rain-pass";
 import { ReflectionTarget } from "./reflection";
 import { SKY_FRAGMENT, SKY_VERTEX, worldFragment, worldVertex } from "./shaders";
 import { lightDirection, stillSky } from "./sky-light";
@@ -56,6 +57,45 @@ interface WorldPrograms {
 const PUDDLE_UNIT = 1;
 const REFLECT_UNIT = 2;
 
+/**
+ * Where the on-screen passes draw, and how what they drew reaches the canvas:
+ * a skin's post-processing (`src/skins/stylized/post.ts`). `begin` binds and
+ * clears its own target; `finish` puts it on screen.
+ */
+export interface ScreenTarget {
+  begin(width: number, height: number): void;
+  finish(frame: FrameUniforms): void;
+}
+
+/**
+ * What a skin drawing this geometry through this backend brings of its own:
+ * every shader source, uniforms the backend does not know, and a screen
+ * target. The passes, their order, their blending and the mirror stay the
+ * backend's, so a flavour changes how things look and nothing else.
+ */
+export interface WebGlFlavour {
+  readonly worldVertex: (features: ShaderFeatures) => string;
+  readonly worldFragment: (clips: boolean, features: ShaderFeatures) => string;
+  readonly impostorVertex: (features: ShaderFeatures) => string;
+  readonly impostorFragment: string;
+  readonly skyFragment: string;
+  readonly rainFragment: string;
+  /** Uniforms of the flavour's own, set on the world, impostor and sky programs after the backend's. */
+  readonly uniforms?: (gl: WebGL2RenderingContext, program: Uniforms, frame: FrameUniforms) => void;
+  /** The target the frame is drawn into; absent, the canvas itself. */
+  readonly screen?: (gl: WebGL2RenderingContext) => ScreenTarget;
+}
+
+/** The low-poly skin's own shaders, straight to the canvas. */
+export const LOWPOLY_FLAVOUR: WebGlFlavour = {
+  worldVertex: (features) => worldVertex(features),
+  worldFragment,
+  impostorVertex: (features) => impostorVertex(features),
+  impostorFragment: IMPOSTOR_FRAGMENT,
+  skyFragment: SKY_FRAGMENT,
+  rainFragment: RAIN_FRAGMENT,
+};
+
 export class WebGlBackend implements LowpolyBackend {
   readonly kind = "webgl";
   /** The world, able to discard: the ground, the mirror and the sheer pass. */
@@ -71,18 +111,21 @@ export class WebGlBackend implements LowpolyBackend {
   private readonly puddles: WebGLTexture;
   private readonly reflection: ReflectionTarget;
   private readonly rain: RainPass;
+  private readonly screen: ScreenTarget | undefined;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
     puddleField: Uint8Array,
     features: ShaderFeatures = ALL_FEATURES,
+    private readonly flavour: WebGlFlavour = LOWPOLY_FLAVOUR,
   ) {
     ({ world: this.world, solidWorld: this.solidWorld, impostor: this.impostor } = this.build(features));
-    this.sky = new Uniforms(gl, program(gl, SKY_VERTEX, SKY_FRAGMENT));
+    this.sky = new Uniforms(gl, program(gl, SKY_VERTEX, flavour.skyFragment));
     this.skyVao = gl.createVertexArray();
     this.puddles = puddleTexture(gl, puddleField);
     this.reflection = new ReflectionTarget(gl);
-    this.rain = new RainPass(gl);
+    this.rain = new RainPass(gl, flavour.rainFragment);
+    this.screen = flavour.screen?.(gl);
   }
 
   setFeatures(features: ShaderFeatures): void {
@@ -95,11 +138,12 @@ export class WebGlBackend implements LowpolyBackend {
     let built = this.builds.get(key);
     if (built === undefined) {
       const gl = this.gl;
-      const vertex = worldVertex(features);
+      const flavour = this.flavour;
+      const vertex = flavour.worldVertex(features);
       built = {
-        world: new Uniforms(gl, program(gl, vertex, worldFragment(true, features))),
-        solidWorld: new Uniforms(gl, program(gl, vertex, worldFragment(false, features))),
-        impostor: new ImpostorProgram(gl, features),
+        world: new Uniforms(gl, program(gl, vertex, flavour.worldFragment(true, features))),
+        solidWorld: new Uniforms(gl, program(gl, vertex, flavour.worldFragment(false, features))),
+        impostor: new ImpostorProgram(gl, features, flavour.impostorVertex(features), flavour.impostorFragment),
       };
       this.builds.set(key, built);
     }
@@ -152,6 +196,7 @@ export class WebGlBackend implements LowpolyBackend {
 
     // Then the world itself, over the sky: the ground first, so it hides what stands behind it.
     this.reflection.unbind();
+    this.screen?.begin(frame.width, frame.height);
     gl.viewport(0, 0, frame.width, frame.height);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
@@ -182,6 +227,7 @@ export class WebGlBackend implements LowpolyBackend {
       this.drawAll(balls, scene.impostors.volumes);
     }
     this.rain.draw({ ...scene.rain, width: frame.view.width, height: frame.view.height });
+    this.screen?.finish(frame);
   }
 
   /** The opaque pass: depth tested and written. */
@@ -226,6 +272,7 @@ export class WebGlBackend implements LowpolyBackend {
     gl.uniform3fv(this.sky.at("u_haze"), rgb(atmosphere.haze));
     gl.uniform1f(this.sky.at("u_height"), view.height);
     gl.uniform1f(this.sky.at("u_horizon"), view.layout.horizonY + frame.shake.y);
+    this.flavour.uniforms?.(gl, this.sky, frame);
     gl.bindVertexArray(this.skyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -257,6 +304,7 @@ export class WebGlBackend implements LowpolyBackend {
     gl.uniform1i(at("u_reflect"), REFLECT_UNIT);
     gl.activeTexture(gl.TEXTURE0 + PUDDLE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, this.puddles);
+    this.flavour.uniforms?.(gl, world, frame);
     // Nothing reads the mirror while it is being drawn into.
     gl.activeTexture(gl.TEXTURE0 + REFLECT_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, null);

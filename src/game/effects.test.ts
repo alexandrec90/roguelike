@@ -50,7 +50,7 @@ function switchesRead(dir: string): Set<string> {
   return read;
 }
 
-const idsFor = (skin: "pixel" | "lowpoly"): Set<string> => new Set(effectsFor(skin).map((effect) => effect.id));
+const idsFor = (skin: "pixel" | "lowpoly" | "stylized"): Set<string> => new Set(effectsFor(skin).map((effect) => effect.id));
 
 describe("the effect table", () => {
   it("names each effect once, for at least one skin, with a label and a line on what it is", () => {
@@ -70,6 +70,12 @@ describe("the effect table", () => {
 
   it("lists for the low-poly skin exactly the switches it reads", () => {
     expect(switchesRead("src/skins/lowpoly")).toEqual(idsFor("lowpoly"));
+  });
+
+  // The stylized skin runs the low-poly frame loop, so it reads that skin's switches and its own.
+  it("lists for the stylized skin exactly the switches it and the geometry under it read", () => {
+    const read = new Set([...switchesRead("src/skins/lowpoly"), ...switchesRead("src/skins/stylized")]);
+    expect(read).toEqual(idsFor("stylized"));
   });
 });
 
@@ -103,7 +109,7 @@ describe("parseEffectsOff", () => {
   });
 
   it("drops an id it does not know rather than failing the load", () => {
-    expect(parseEffectsOff("rain,bloom,,").off).toEqual(["rain"]);
+    expect(parseEffectsOff("rain,glare,,").off).toEqual(["rain"]);
   });
 
   it("is read by the scene options from `?off=`", () => {

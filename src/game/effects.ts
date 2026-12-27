@@ -51,7 +51,9 @@ export type EffectId =
   | "particles"
   | "scarf"
   | "trail"
-  | "shake";
+  | "shake"
+  | "bloom"
+  | "grade";
 
 export interface Effect {
   readonly id: EffectId;
@@ -63,9 +65,11 @@ export interface Effect {
   readonly what: string;
 }
 
-const BOTH: readonly SkinId[] = ["pixel", "lowpoly"];
+/** The stylized skin draws the low-poly skin's geometry, so it reads every switch that skin does. */
+const BOTH: readonly SkinId[] = ["pixel", "lowpoly", "stylized"];
 const PIXEL: readonly SkinId[] = ["pixel"];
-const LOWPOLY: readonly SkinId[] = ["lowpoly"];
+const LOWPOLY: readonly SkinId[] = ["lowpoly", "stylized"];
+const STYLIZED: readonly SkinId[] = ["stylized"];
 
 /** Every effect, in the order the panel lists them: the sky down to the hero. */
 export const EFFECTS: readonly Effect[] = [
@@ -89,6 +93,8 @@ export const EFFECTS: readonly Effect[] = [
   { id: "scarf", label: "Scarf", skins: PIXEL, what: "The cloth tail on the hero's neck" },
   { id: "trail", label: "Sword trail", skins: BOTH, what: "The crescent a swing leaves behind the blade" },
   { id: "shake", label: "Screen shake", skins: BOTH, what: "The camera's kick from blasts and thunder" },
+  { id: "bloom", label: "Bloom", skins: STYLIZED, what: "The glow that spills off fire, spells, the visor and anything brighter than white" },
+  { id: "grade", label: "Colour grade", skins: STYLIZED, what: "The frame's tone curve, its warm-light and cool-shadow tint, and the vignette" },
 ];
 
 /**

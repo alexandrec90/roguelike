@@ -28,18 +28,22 @@ import { wrapDelta, type PlanetPoint } from "../../game/planet";
 import { WALL_RISE } from "../../game/projection";
 import { FLAT_LOOK, type Look } from "./look";
 import { Kind, MeshBuilder, mixRgb, shadeRgb, type Rgb, type Vec3 } from "./mesh";
-import { hash01, LOWPOLY } from "./palette";
+import { hash01, type Palette } from "./palette";
 import { TOWARD_VIEWER } from "./placement";
 import { smoothBlob } from "./primitives";
 import { shadowUnder } from "./scenery-mesh";
 import { standingHeight } from "./terrain-mesh";
 
-const SLIME_COLOURS: Readonly<Record<SlimeVariant, Rgb>> = {
-  green: LOWPOLY.slimeGreen,
-  fire: LOWPOLY.slimeFire,
-  frost: LOWPOLY.slimeFrost,
-  arcane: LOWPOLY.slimeArcane,
-};
+/** A variant's jelly, out of the look's palette. */
+function slimeColour(variant: SlimeVariant, palette: Palette): Rgb {
+  const colours: Readonly<Record<SlimeVariant, Rgb>> = {
+    green: palette.slimeGreen,
+    fire: palette.slimeFire,
+    frost: palette.slimeFrost,
+    arcane: palette.slimeArcane,
+  };
+  return colours[variant];
+}
 
 /** A slime's half-width and height above its foot's centre, tiles. */
 const SLIME_RADIUS = 0.3;
@@ -180,11 +184,12 @@ export interface SlimeLook {
 export function slimeMesh(solid: MeshBuilder, sheer: MeshBuilder, slime: Slime, hero: PlanetPoint, look: SlimeLook): void {
   const body = slimeBody(slime, hero, look.elapsedMs, look.paint);
   const anchor = [body.x, body.y] as const;
-  const base = SLIME_COLOURS[slime.variant];
+  const palette = (look.paint ?? FLAT_LOOK).palette;
+  const base = slimeColour(slime.variant, palette);
   const colour = slime.flashMs > 0 ? mixRgb(base, [1, 1, 1], 0.75) : base;
   const view = viewInPlanet(look.turn);
   if (look.shadow !== false) {
-    shadowUnder(sheer, [body.x, body.y, body.ground], body.wide * 0.9 * body.fade);
+    shadowUnder(sheer, [body.x, body.y, body.ground], body.wide * 0.9 * body.fade, undefined, look.paint);
   }
   if (body.fade <= 0) {
     return;
@@ -192,14 +197,14 @@ export function slimeMesh(solid: MeshBuilder, sheer: MeshBuilder, slime: Slime, 
   smoothBlob(sheer, (d) => skinPoint(body, d), { colour, kind: Kind.liquid, alpha: SKIN_ALPHA * body.fade, anchor }, view);
   const heart = HEART * (1 - body.melt);
   if (heart > 0.05) {
-    const heartColour = shadeRgb(mixRgb(colour, LOWPOLY.shadow, 0.2), -0.12);
+    const heartColour = shadeRgb(mixRgb(colour, palette.shadow, 0.2), -0.12);
     smoothBlob(solid, (d) => skinPoint(body, d, heart), { colour: heartColour, anchor });
   }
-  eyes(solid, slime, body, look, view);
+  eyes(solid, slime, body, look, view, palette);
 }
 
 /** Two eyes on the skin's front, looking along the gaze. Gone once the melt has taken the face. */
-function eyes(solid: MeshBuilder, slime: Slime, body: SlimeBody, look: SlimeLook, view: Vec3): void {
+function eyes(solid: MeshBuilder, slime: Slime, body: SlimeBody, look: SlimeLook, view: Vec3, palette: Palette): void {
   const size = 1 - body.melt * 1.4;
   if (size <= 0.2) {
     return;
@@ -214,11 +219,11 @@ function eyes(solid: MeshBuilder, slime: Slime, body: SlimeBody, look: SlimeLook
     const r = EYE * size;
     // Half under the skin, so the jelly films over it and it rides the wobble.
     const centre = along(along(on, out, -r * 0.5), ahead, r * 0.15);
-    smoothBlob(solid, ellipsoid(centre, [r, r, r * 0.9 * open]), { colour: LOWPOLY.slimeEye, anchor });
+    smoothBlob(solid, ellipsoid(centre, [r, r, r * 0.9 * open]), { colour: palette.slimeEye, anchor });
     if (open > 0.5) {
       const c = CATCHLIGHT * size;
       const glint = along(along(centre, view, r * 0.85), [0, 0, 1], r * 0.35);
-      smoothBlob(solid, ellipsoid(glint, [c, c, c]), { colour: LOWPOLY.eyeGlint, kind: Kind.glow, anchor });
+      smoothBlob(solid, ellipsoid(glint, [c, c, c]), { colour: palette.eyeGlint, kind: Kind.glow, anchor });
     }
   }
 }

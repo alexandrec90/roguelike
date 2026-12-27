@@ -118,6 +118,7 @@ GAME_PAGES = {
     "pixel": "/index.html?skin=pixel",
     "lowpoly": "/index.html?skin=lowpoly",
     "lowpoly-webgl": "/index.html?skin=lowpoly&gpu=webgl",
+    "stylized": "/index.html?skin=stylized",
 }
 
 

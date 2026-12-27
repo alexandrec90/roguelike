@@ -7,7 +7,7 @@ import { Kind, MeshBuilder, VERTEX_BYTES } from "./mesh";
 import { LOWPOLY } from "./palette";
 import { sceneryMesh } from "./scenery-mesh";
 
-const CANOPY: Canopy = { leaf: LOWPOLY.leaf, trunk: 0.4, limbs: 3, limb: 0.28, spread: 0.75, twigs: 2, twig: 0.17, clump: 0.18, tiers: 3, heart: true };
+const CANOPY: Canopy = { leaf: (palette) => palette.leaf, trunk: 0.4, limbs: 3, limb: 0.28, spread: 0.75, twigs: 2, twig: 0.17, clump: 0.18, tiers: 3, heart: true };
 const FOOT = [10, 20, 0.5] as const;
 const HEIGHT = 3.6;
 

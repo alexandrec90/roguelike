@@ -58,6 +58,7 @@ lists them; `src/main.ts` lazily imports only the one shown.
 | Skin | Module | Look |
 | --- | --- | --- |
 | `lowpoly` (default) | `src/skins/lowpoly/` (`.claude/rules/skin-lowpoly.md`) | flat-shaded 3D geometry at window resolution; WebGPU with a compute wave simulation, WebGL2 as the fallback (`?gpu=`) |
+| `stylized` | `src/skins/stylized/` (`.claude/rules/skin-stylized.md`) | hand-painted fantasy: toon light with blue-violet shade, rims, a spiked knight with a glowing visor, spells that bloom, cyan water with foam; the low-poly geometry through a WebGL2 flavour, never WebGPU |
 | `pixel` | `src/skins/pixel.ts` → `src/game/` layers on `src/engine/` | the 320×180 pixel art below; load it with `?skin=pixel` |
 
 **A skin decides how things look, never what happens.** The planet, terrain, landforms,
@@ -422,10 +423,12 @@ Cross-reference this project's own scoped rules here, one line each.
   decision: camera and horizon, the ink pipeline, scenery.
 - **`.claude/rules/skin-lowpoly.md`** (`src/skins/lowpoly/**/*.ts`) — the low-poly skin:
   its projection twin of the pixel skin's, body anchors on the lip, and its budget.
+- **`.claude/rules/skin-stylized.md`** (`src/skins/stylized/**/*.ts`) — the stylized skin:
+  the look, actor art and WebGL2 flavour it hands the low-poly geometry, and its switches.
 - **`.claude/rules/local-e2e.md`** (test files, `scripts/e2e.py`) — vendored: the nightly
   tier for tests only this workstation can run. **This project has none**, so
   `.devkit.toml` sets `[delivery] e2e = "ci"`. Its end-to-end test,
-  `tests/test_browser_e2e.py` (marker `ci_e2e`: both skins, the asset lab and the tree
+  `tests/test_browser_e2e.py` (marker `ci_e2e`: every skin, the asset lab and the tree
   lab's GPU parity, loaded in headless Chrome on SwiftShader), runs in `PR Gate`'s `E2E`
   job on the default branch; `python scripts/e2e.py --ci` runs it by hand.
 - **`/art-check`** (`.claude/skills/art-check/`) — the browser capture ritual that turns

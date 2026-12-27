@@ -13,10 +13,22 @@
  * (`standingHeight`), so the hills never bury anyone.
  */
 
-export type LookName = "flat" | "painted";
+import { LOWPOLY, type Palette } from "./colours";
+
+/** `stylized` is not a `?look=` of this skin: it is `src/skins/stylized/`'s, painted on this geometry. */
+export type LookName = "flat" | "painted" | "stylized";
 
 export interface Look {
   readonly name: LookName;
+  /** The colour of every material: what each mesh builder paints with. */
+  readonly palette: Palette;
+  /**
+   * True colours the ground per corner, so grass, path and shore blend across
+   * a face; false colours it per face, so each triangle is one material.
+   */
+  readonly blendGround: boolean;
+  /** True lays a contact shadow as a blob fading to its rim; false as a flat disc (`shadowUnder`). */
+  readonly softShadows: boolean;
   /** 1 lights in hue-shifted steps (the shaders' `shading.w`), 0 smoothly. */
   readonly stepped: number;
   /** How far a face's brightness may stray from its material, either way. */
@@ -47,6 +59,9 @@ export interface Look {
 
 export const FLAT_LOOK: Look = {
   name: "flat",
+  palette: LOWPOLY,
+  blendGround: false,
+  softShadows: false,
   stepped: 0,
   faceSpread: 0.045,
   hueDrift: 0,
@@ -64,6 +79,9 @@ export const FLAT_LOOK: Look = {
 
 export const PAINTED_LOOK: Look = {
   name: "painted",
+  palette: LOWPOLY,
+  blendGround: false,
+  softShadows: false,
   stepped: 1,
   faceSpread: 0.1,
   hueDrift: 0.45,

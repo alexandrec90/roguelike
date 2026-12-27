@@ -14,12 +14,13 @@
 import type { ImpostorBuilder } from "./impostor";
 import { FLAT_LOOK, type Look } from "./look";
 import { Kind, type MeshBuilder, mixRgb, type Rgb, shadeRgb, type Vec3 } from "./mesh";
-import { LOWPOLY, hash01, seedOf } from "./palette";
+import { hash01, seedOf, type Palette } from "./palette";
 import { frond, frustum } from "./primitives";
 
 /** A broadleaf species' proportions, every length a share of the tree's height. */
 export interface Canopy {
-  readonly leaf: Rgb;
+  /** The leaves' colour, out of the look's palette. */
+  readonly leaf: (palette: Palette) => Rgb;
   /** Trunk, foot to fork. */
   readonly trunk: number;
   /** Main limbs leaving the fork. */
@@ -68,11 +69,13 @@ export function broadleafMesh(canopy: Canopy) {
     const anchor = [at[0], at[1]] as const;
     const rand = (salt: number): number => hash01(seedOf(seed, salt));
     // Wood and leaves alike sway as one body about the foot (`sway.ts`).
-    const wood = { colour: LOWPOLY.bark, kind: Kind.foliage, anchor };
+    const palette = look.palette;
+    const wood = { colour: palette.bark, kind: Kind.foliage, anchor };
+    const leafColour = canopy.leaf(palette);
     let reach = 0;
 
     const clump = (centre: Vec3, radius: number, salt: number): void => {
-      const leaf = mixRgb(canopy.leaf, LOWPOLY.leafLight, rand(salt) * 0.25);
+      const leaf = mixRgb(leafColour, palette.leafLight, rand(salt) * 0.25);
       reach = Math.max(reach, Math.hypot(centre[0] - at[0], centre[1] - at[1]) + radius);
       if (leaves !== undefined) {
         // The tiers' stack, as one ball: as wide as the widest tier, centred a little above it.
